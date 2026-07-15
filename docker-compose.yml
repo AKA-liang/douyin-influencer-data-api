@@ -1,0 +1,184 @@
+name: shuju2
+
+x-app-env: &app-env
+  DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-shuju2}:${POSTGRES_PASSWORD:-shuju2_dev}@postgres:5432/${POSTGRES_DB:-shuju2}
+  DATABASE_URL_SYNC: postgresql+psycopg2://${POSTGRES_USER:-shuju2}:${POSTGRES_PASSWORD:-shuju2_dev}@postgres:5432/${POSTGRES_DB:-shuju2}
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/1
+  CELERY_RESULT_BACKEND: redis://redis:6379/2
+  BROWSER_HEADLESS: "true"
+  BROWSER_USE_CDP: ${BROWSER_USE_CDP:-true}
+  BROWSER_CDP_URL: ${BROWSER_CDP_URL:-http://browser:9222}
+  BROWSER_FALLBACK_ENABLED: ${BROWSER_FALLBACK_ENABLED:-false}
+  DATA_DIR: /app/data
+  SESSION_DIR: /app/data/sessions
+  SCREENSHOT_DIR: /app/data/screenshots
+
+x-app-common: &app-common
+  build:
+    context: .
+    dockerfile: Dockerfile
+    args:
+      INSTALL_PLAYWRIGHT_BROWSER: ${INSTALL_PLAYWRIGHT_BROWSER:-false}
+  env_file:
+    - .env
+  environment:
+    <<: *app-env
+  volumes:
+    - ./data:/app/data
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-shuju2}
+      POSTGRES_USER: ${POSTGRES_USER:-shuju2}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-shuju2_dev}
+      TZ: Asia/Shanghai
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  browser:
+    image: ${BROWSER_IMAGE:-shuju2-browser:latest}
+    shm_size: ${BROWSER_SHM_SIZE:-1gb}
+    security_opt:
+      - seccomp=unconfined
+    cap_add:
+      - SYS_ADMIN
+    volumes:
+      - browser_profile:/browser/profile
+    ports:
+      - "127.0.0.1:${BROWSER_NOVNC_PORT:-7901}:7900"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9222/json/version"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  migrate:
+    <<: *app-common
+    command: ["python", "-m", "alembic", "upgrade", "head"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  api:
+    <<: *app-common
+    command: ["uvicorn", "api.main:app", "--host", "0.0.0.0", "--port", "8000"]
+    ports:
+      - "${API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD-SHELL",
+          "python -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=5).read()\"",
+        ]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+    restart: unless-stopped
+
+  worker:
+    <<: *app-common
+    command:
+      [
+        "celery",
+        "-A",
+        "tasks.celery_app",
+        "worker",
+        "-Q",
+        "chanmama",
+        "-P",
+        "solo",
+        "--concurrency=1",
+        "-l",
+        "info",
+      ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  douyin-worker:
+    <<: *app-common
+    command:
+      [
+        "celery",
+        "-A",
+        "tasks.celery_app",
+        "worker",
+        "-Q",
+        "douyin",
+        "-P",
+        "solo",
+        "--concurrency=1",
+        "-l",
+        "info",
+      ]
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      browser:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:
+  browser_profile:

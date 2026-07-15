@@ -1,0 +1,43 @@
+[project]
+name = "shuju2"
+version = "0.1.0"
+description = "蝉妈妈达人数据查询API"
+requires-python = ">=3.11"
+dependencies = [
+    "playwright>=1.48.0",
+    "playwright-stealth>=1.0.6",
+    "celery[redis]>=5.4.0",
+    "redis>=5.2.0",
+    "fastapi>=0.115.0",
+    "uvicorn[standard]>=0.32.0",
+    "sqlalchemy[asyncio]>=2.0.35",
+    "asyncpg>=0.30.0",
+    "psycopg2-binary>=2.9.9",
+    "alembic>=1.14.0",
+    "pydantic-settings>=2.6.0",
+    "structlog>=24.4.0",
+    "httpx>=0.28.0",
+    "pycryptodome>=3.20.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "ruff>=0.8.0",
+]
+
+[tool.setuptools.packages.find]
+where = ["."]
+include = ["api*", "config*", "models*", "services*", "tasks*", "web*"]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "B", "C4"]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
