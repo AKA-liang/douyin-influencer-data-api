@@ -1,10 +1,12 @@
-# CLAUDE.md - 蝉妈妈达人查询 API (shuju2)
+# CLAUDE.md - Douyin Influencer Data API
 
-本文是项目维护说明，面向接手维护的工程师或自动化 coding agent。调用方接口文档见 [docs/chanmama-api.md](docs/chanmama-api.md)、[docs/sales-summary-api.md](docs/sales-summary-api.md)、[docs/douyin-profile-search-api.md](docs/douyin-profile-search-api.md)，Docker 运维说明见 [README_DOCKER.md](README_DOCKER.md)。
+本文是项目维护说明，面向接手维护的工程师或自动化 coding agent。仓库首页与快速开始见 [README.md](README.md)；调用方接口文档见 [docs/chanmama-api.md](docs/chanmama-api.md)、[docs/sales-summary-api.md](docs/sales-summary-api.md)、[docs/douyin-profile-search-api.md](docs/douyin-profile-search-api.md)，Docker 运维说明见 [README_DOCKER.md](README_DOCKER.md)。
 
 ## 项目概述
 
-`shuju2` 是开发部局域网内的蝉妈妈达人数据查询服务。调用方输入抖音号、主页 URL、短链、昵称或搜索词，服务自动使用蝉妈妈付费账号查询达人数据，按自然日缓存和归档，并通过 JSON API 返回。
+`douyin-influencer-data-api` 是开发部局域网内的抖音达人数据查询服务。调用方输入抖音号、主页 URL、短链、昵称或搜索词，服务自动使用蝉妈妈付费账号查询达人数据，按自然日缓存和归档，并通过 JSON API 返回。独立的抖音平台搜索能力可用于二级验证。
+
+为兼容现有部署，Compose 项目名、默认数据库名、Celery app 名及浏览器镜像标签仍保留内部标识 `shuju2`。
 
 当前版本特性：
 
@@ -360,7 +362,8 @@ CHANMAMA_PASSWORD=...
 安装依赖：
 
 ```powershell
-cd C:\kaifa\opencode\shuju2
+git clone https://github.com/AKA-liang/douyin-influencer-data-api.git
+cd douyin-influencer-data-api
 pip install -e .
 ```
 

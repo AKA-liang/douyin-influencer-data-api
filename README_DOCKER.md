@@ -1,6 +1,8 @@
 # Docker 部署与维护
 
-本文面向维护人员，说明 `shuju2` 在开发部局域网内的 Docker Compose 部署、更新、备份和排障方式。
+本文面向维护人员，说明 `douyin-influencer-data-api` 在开发部局域网内的 Docker Compose 部署、更新、备份和排障方式。
+
+> 仓库已经更名。为兼容现有数据库、Docker volume 和镜像，Compose 项目名、默认数据库名和浏览器镜像标签仍使用内部标识 `shuju2`。
 
 接口文档：
 
@@ -41,7 +43,7 @@
 
 | 数据 | 位置 | 说明 |
 | --- | --- | --- |
-| 应用数据 | `C:\kaifa\opencode\shuju2\data\` | 宿主机 bind mount 到 `/app/data`。 |
+| 应用数据 | `<项目目录>\data\` | 宿主机 bind mount 到 `/app/data`。 |
 | 蝉妈妈 token | `data/sessions/chanmama_api_token.json` | 蝉妈妈 API token，过期后查询时自动刷新。 |
 | 蝉妈妈 client id | `data/sessions/chanmama_client_id.txt` | 蝉妈妈 API header 使用的客户端 ID。 |
 | 调试截图 | `data/screenshots/` | 验证码、登录异常、页面结构变化等截图。 |
@@ -56,7 +58,8 @@
 进入项目目录：
 
 ```powershell
-cd C:\kaifa\opencode\shuju2
+git clone https://github.com/AKA-liang/douyin-influencer-data-api.git
+cd douyin-influencer-data-api
 ```
 
 准备 `.env`：
@@ -184,7 +187,7 @@ docker compose restart douyin-worker
 备份文件会写入：
 
 ```text
-C:\kaifa\opencode\shuju2\backups\
+<项目目录>\backups\
 ```
 
 ## 健康检查
