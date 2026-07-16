@@ -3,7 +3,8 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>达人查询验证台</title>
+    <meta name="color-scheme" content="light" />
+    <title>达人严格查询台</title>
     <link rel="stylesheet" href="/static/styles.css" />
   </head>
   <body>
@@ -15,123 +16,120 @@
               <path d="M4 13.5 10 4l3.2 5.6L16 7l4 6.5-4.6 6.5H8.5L4 13.5Z" />
             </svg>
           </div>
-          <div>
-            <h1>达人查询验证台</h1>
-            <p id="healthText">连接中</p>
+          <div class="brand-copy">
+            <h1>达人严格查询台</h1>
+            <p id="healthText">正在检查服务状态…</p>
           </div>
         </div>
 
         <form id="queryForm" class="query-form">
-          <label class="input-wrap">
-            <span>查询值</span>
+          <label class="input-wrap" for="queryInput">
+            <span id="queryLabel">严格 ID 查询值</span>
             <input
               id="queryInput"
               name="douyin_id"
               autocomplete="off"
-              placeholder="renyixu1989 / 旭旭宝宝 / 抖音主页链接"
+              placeholder="抖音号、short_id、sec_uid、主页 URL 或短链"
+              aria-describedby="queryHint"
               required
             />
+            <small id="queryHint">蝉妈妈严格命中失败后，将自动使用抖音严格兜底。</small>
           </label>
 
           <div class="mode-group" role="radiogroup" aria-label="查询模式">
-            <button type="button" class="mode-button is-active" data-mode="resolve">混合</button>
-            <button type="button" class="mode-button" data-mode="id">ID</button>
-            <button type="button" class="mode-button" data-mode="nickname">昵称</button>
-            <button type="button" class="mode-button" data-mode="douyin">抖音</button>
+            <button
+              type="button"
+              class="mode-button is-active"
+              data-mode="strict"
+              role="radio"
+              aria-checked="true"
+            >
+              严格 ID
+            </button>
+            <button
+              type="button"
+              class="mode-button"
+              data-mode="sales"
+              role="radio"
+              aria-checked="false"
+            >
+              轻量销量
+            </button>
           </div>
 
           <button class="primary-button" id="submitButton" type="submit">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="m21 21-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z" />
             </svg>
-            查询
+            <span data-button-label>查询</span>
           </button>
         </form>
 
-        <div class="quick-row" aria-label="示例">
-          <button type="button" data-example="renyixu1989">renyixu1989</button>
-          <button type="button" data-example="旭旭宝宝">旭旭宝宝</button>
-          <button type="button" data-example="宝宝">宝宝</button>
+        <div class="quick-row" aria-label="查询示例">
+          <span>示例</span>
+          <button type="button" data-example="cheng2320225" data-example-mode="strict">
+            cheng2320225
+          </button>
+          <button type="button" data-example="920635906" data-example-mode="sales">
+            920635906
+          </button>
         </div>
       </section>
 
-      <section class="status-band">
+      <section class="status-band" aria-live="polite">
         <div class="status-line">
-          <span id="statusBadge" class="status-badge idle">idle</span>
+          <span id="statusBadge" class="status-badge idle">待查询</span>
           <span id="queryIdText">暂无任务</span>
         </div>
         <div class="meta-grid">
           <div>
             <span>来源</span>
-            <strong id="sourceText">-</strong>
+            <strong id="sourceText">--</strong>
           </div>
           <div>
-            <span>模式</span>
-            <strong id="modeText">-</strong>
+            <span>能力</span>
+            <strong id="modeText">严格 ID</strong>
           </div>
           <div>
-            <span>解析</span>
-            <strong id="resolvedText">-</strong>
+            <span>解析结果</span>
+            <strong id="resolvedText">--</strong>
           </div>
           <div>
-            <span>快照日期</span>
-            <strong id="snapshotText">-</strong>
+            <span>查询路径</span>
+            <strong id="pathText">--</strong>
           </div>
           <div>
-            <span>完整度</span>
-            <strong id="completenessText">-</strong>
+            <span>数据日期</span>
+            <strong id="snapshotText">--</strong>
           </div>
         </div>
       </section>
 
-      <section id="candidateSection" class="candidate-band is-hidden">
+      <section class="result-band" aria-live="polite">
         <div class="section-head">
-          <h2>候选达人</h2>
-          <span id="candidateCount">0</span>
-        </div>
-        <div id="candidateList" class="candidate-list"></div>
-      </section>
-
-      <section id="resultSection" class="result-band">
-        <div class="section-head">
-          <h2>达人数据</h2>
+          <div>
+            <h2 id="resultTitle">严格 ID 结果</h2>
+            <p>只有目标 ID 与最终详情一致时才会展示达人。</p>
+          </div>
           <button type="button" id="copyJsonButton" class="ghost-button">
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d="M8 8h10v12H8zM6 16H4V4h12v2" />
             </svg>
-            JSON
+            <span data-button-label>复制 JSON</span>
           </button>
         </div>
 
         <div id="profileSummary" class="profile-summary empty-state">
-          <span>等待查询结果</span>
+          <span>输入查询值后开始验证</span>
         </div>
 
-        <div id="sectionTabs" class="section-tabs is-hidden" role="tablist" aria-label="数据维度">
-          <button type="button" class="is-active" data-section-tab="basic">基础</button>
-          <button type="button" data-section-tab="live">直播</button>
-          <button type="button" data-section-tab="video">视频</button>
-          <button type="button" data-section-tab="commerce">带货</button>
-          <button type="button" data-section-tab="fans">粉丝</button>
-          <button type="button" data-section-tab="ad">投放</button>
-          <button type="button" data-section-tab="diagnosis">诊断</button>
-          <button type="button" data-section-tab="raw">原始 JSON</button>
-        </div>
-
-        <div id="sectionPanel" class="section-panel is-hidden"></div>
-
-        <pre id="jsonOutput" class="json-output">{}</pre>
-      </section>
-
-      <section class="history-band">
-        <div class="section-head">
-          <h2>最近查询</h2>
-          <button type="button" id="clearHistoryButton" class="ghost-button">清空</button>
-        </div>
-        <div id="historyList" class="history-list"></div>
+        <details class="json-panel">
+          <summary>原始 JSON</summary>
+          <pre id="jsonOutput" class="json-output">{}</pre>
+        </details>
       </section>
     </main>
 
-    <script src="/static/app.js?v=20260707-douyin-first-result" defer></script>
+    <script src="/static/app.js?v=20260715-two-capabilities" defer></script>
   </body>
 </html>

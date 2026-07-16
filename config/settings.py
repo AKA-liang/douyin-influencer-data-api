@@ -1,5 +1,4 @@
 from pathlib import Path
-from typing import Optional
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -13,7 +12,6 @@ class Settings(BaseSettings):
 
     # Project paths
     project_root: Path = Path(__file__).parent.parent
-    data_dir: Path = Path("data")
     session_dir: Path = Path("data/sessions")
     screenshot_dir: Path = Path("data/screenshots")
 
@@ -36,11 +34,10 @@ class Settings(BaseSettings):
     browser_viewport_width: int = 1440
     browser_viewport_height: int = 900
     browser_use_cdp: bool = False
-    browser_cdp_url: Optional[str] = None
+    browser_cdp_url: str | None = None
     browser_cdp_port: int = 9222
     browser_chrome_exe: str = r"C:\Program Files\Google\Chrome\Application\chrome.exe"
     browser_chrome_profile_dir: str = "data/chrome_profile"
-    browser_fallback_enabled: bool = False
 
     # Anti-detection timing
     min_action_delay_ms: int = 500
@@ -55,15 +52,8 @@ class Settings(BaseSettings):
     # Task timeout (minutes)
     task_timeout_minutes: int = 10
 
-    # Candidate resolution
-    candidate_auto_min_score: int = 130
-    candidate_auto_margin: int = 50
-    candidate_limit: int = 5
-
-    # Chanmama detail collection
+    # Lightweight sales request window
     chanmama_snapshot_days: int = 30
-    chanmama_page_size: int = 50
-    chanmama_max_pages: int = 10
 
 
 settings = Settings()

@@ -9,8 +9,6 @@ x-app-env: &app-env
   BROWSER_HEADLESS: "true"
   BROWSER_USE_CDP: ${BROWSER_USE_CDP:-true}
   BROWSER_CDP_URL: ${BROWSER_CDP_URL:-http://browser:9222}
-  BROWSER_FALLBACK_ENABLED: ${BROWSER_FALLBACK_ENABLED:-false}
-  DATA_DIR: /app/data
   SESSION_DIR: /app/data/sessions
   SCREENSHOT_DIR: /app/data/screenshots
 
@@ -72,6 +70,11 @@ services:
         max-file: "5"
 
   browser:
+    build:
+      context: .
+      dockerfile: Dockerfile.browser
+      args:
+        PLAYWRIGHT_IMAGE: ${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright/python:v1.48.0-jammy}
     image: ${BROWSER_IMAGE:-shuju2-browser:latest}
     shm_size: ${BROWSER_SHM_SIZE:-1gb}
     security_opt:
@@ -124,31 +127,6 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
-    restart: unless-stopped
-
-  worker:
-    <<: *app-common
-    command:
-      [
-        "celery",
-        "-A",
-        "tasks.celery_app",
-        "worker",
-        "-Q",
-        "chanmama",
-        "-P",
-        "solo",
-        "--concurrency=1",
-        "-l",
-        "info",
-      ]
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      migrate:
-        condition: service_completed_successfully
     restart: unless-stopped
 
   douyin-worker:

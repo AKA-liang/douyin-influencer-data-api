@@ -17,7 +17,12 @@ class DouyinProfileSearchTask(Base):
     alias_value = Column(String(500), nullable=False)
 
     celery_task_id = Column(UUID(as_uuid=True))
-    source = Column(String(30), nullable=False, default="douyin_search")
+    source = Column(
+        String(30),
+        nullable=False,
+        default="strict_id_chain",
+        server_default="strict_id_chain",
+    )
     status = Column(String(30), nullable=False, default="pending")
     input_mode = Column(String(20), nullable=False, default="id")
     resolved_as = Column(String(20))
@@ -36,6 +41,11 @@ class DouyinProfileSearchTask(Base):
     )
 
     __table_args__ = (
-        Index("ix_douyin_profile_search_task_alias_created", "alias_type", "alias_value", "created_at"),
+        Index(
+            "ix_douyin_profile_search_task_alias_created",
+            "alias_type",
+            "alias_value",
+            "created_at",
+        ),
         Index("ix_douyin_profile_search_task_status_created", "status", "created_at"),
     )
