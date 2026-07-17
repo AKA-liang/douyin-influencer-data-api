@@ -2,19 +2,12 @@ from logging.config import fileConfig
 
 from sqlalchemy import create_engine, pool
 
+# Only the retained runtime model belongs in current metadata. Historical
+# migrations 0001-0003 remain self-contained so fresh upgrades still work.
+import models.douyin_profile_search_task  # noqa: F401
 from alembic import context
-
 from config.settings import settings
 from models.base import Base
-
-# Import all models so Base.metadata is populated
-import models.influencer_profile  # noqa: F401
-import models.influencer_lookup_alias  # noqa: F401
-import models.influencer_daily_lookup_result  # noqa: F401
-import models.influencer_daily_snapshot  # noqa: F401
-import models.influencer_scrape_attempt  # noqa: F401
-import models.influencer_query_task  # noqa: F401
-import models.douyin_profile_search_task  # noqa: F401
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url_sync)

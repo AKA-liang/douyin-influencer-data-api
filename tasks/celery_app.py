@@ -1,7 +1,8 @@
-"""Celery app for chanmama scraping — single-concurrency queue.
+"""Celery app for the retained single-concurrency strict-ID queue.
 
-Start worker:
-    celery -A tasks.celery_app worker -Q chanmama -P solo --concurrency=1 -l info
+Start worker::
+
+    celery -A tasks.celery_app worker -Q douyin -P solo --concurrency=1 -l info
 """
 
 from celery import Celery
@@ -12,7 +13,7 @@ app = Celery(
     "shuju2",
     broker=settings.celery_broker_url,
     backend=settings.celery_result_backend,
-    include=["tasks.scrape_tasks", "tasks.douyin_search_tasks"],
+    include=["tasks.douyin_search_tasks"],
 )
 
 app.conf.update(
@@ -23,7 +24,7 @@ app.conf.update(
     enable_utc=True,
     task_soft_time_limit=300,
     task_time_limit=360,
-    task_default_queue="chanmama",
+    task_default_queue="douyin",
     worker_prefetch_multiplier=1,
     worker_max_tasks_per_child=1,
 )

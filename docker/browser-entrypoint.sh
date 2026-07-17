@@ -7,9 +7,18 @@ CHROME_CDP_PORT=${CHROME_CDP_PORT:-9223}
 VNC_PORT=${VNC_PORT:-5900}
 NOVNC_PORT=${NOVNC_PORT:-7900}
 RESOLUTION=${RESOLUTION:-1440x900x24}
-CHROME_BIN=${CHROME_BIN:-chromium}
 CHROME_HEADLESS=${CHROME_HEADLESS:-false}
 CHROME_HEADLESS_FALLBACK=${CHROME_HEADLESS_FALLBACK:-true}
+
+if [ -z "${CHROME_BIN:-}" ]; then
+    for candidate in /usr/local/bin/cdp-chromium /usr/bin/chromium /usr/bin/chromium-browser /usr/bin/google-chrome /opt/google/chrome/chrome chromium; do
+        if command -v "$candidate" >/dev/null 2>&1 || [ -x "$candidate" ]; then
+            CHROME_BIN="$candidate"
+            break
+        fi
+    done
+fi
+CHROME_BIN=${CHROME_BIN:-chromium}
 
 mkdir -p "$PROFILE_DIR"
 rm -f /tmp/.X99-lock /tmp/.X11-unix/X99
@@ -80,6 +89,18 @@ wait_for_cdp() {
     return 1
 }
 
+stop_chromium() {
+    if [ -n "${CHROME_PID:-}" ]; then
+        kill "$CHROME_PID" 2>/dev/null || true
+        wait "$CHROME_PID" 2>/dev/null || true
+    fi
+}
+
+fatal_cdp() {
+    echo "FATAL: Chromium CDP did not become ready within 30s" >&2
+    exit 1
+}
+
 if [ "$CHROME_HEADLESS" = "true" ]; then
     start_chromium "headless" --headless=new
 else
@@ -89,16 +110,23 @@ fi
 if ! wait_for_cdp; then
     if [ "$CHROME_HEADLESS" != "true" ] && [ "$CHROME_HEADLESS_FALLBACK" = "true" ]; then
         echo "WARN: Chromium headed mode did not become ready; retrying headless CDP mode" >&2
-        kill "$CHROME_PID" 2>/dev/null || true
-        wait "$CHROME_PID" 2>/dev/null || true
+        stop_chromium
         start_chromium "headless-fallback" --headless=new
         if ! wait_for_cdp; then
-            echo "FATAL: Chromium CDP did not become ready within 30s" >&2
-            exit 1
+            echo "WARN: Chromium headless CDP mode did not become ready; retrying single-process mode" >&2
+            stop_chromium
+            start_chromium "headless-single-process" --headless=new --single-process --disable-features=VizDisplayCompositor
+            if ! wait_for_cdp; then
+                fatal_cdp
+            fi
         fi
     else
-        echo "FATAL: Chromium CDP did not become ready within 30s" >&2
-        exit 1
+        echo "WARN: Chromium initial mode did not become ready; retrying single-process mode" >&2
+        stop_chromium
+        start_chromium "headless-single-process" --headless=new --single-process --disable-features=VizDisplayCompositor
+        if ! wait_for_cdp; then
+            fatal_cdp
+        fi
     fi
 fi
 

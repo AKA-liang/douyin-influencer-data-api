@@ -1,4 +1,4 @@
-"""Persistence helpers for Douyin profile search fallback tasks."""
+"""Persistence helpers for strict-ID lookup tasks."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import update
 
 from config.settings import settings
 from models.database import async_session_factory
@@ -27,7 +27,7 @@ async def create_douyin_profile_search_task(
             lookup_key=lookup_key,
             alias_type=alias_type,
             alias_value=alias_value,
-            source="douyin_search",
+            source="strict_id_chain",
             status="pending",
             input_mode="id",
         )
@@ -106,7 +106,6 @@ async def get_douyin_profile_search_task(query_id: uuid.UUID) -> dict[str, Any] 
             await db.commit()
 
         return _task_dict(row)
-
 
 def _task_dict(row: DouyinProfileSearchTask | None) -> dict[str, Any] | None:
     if row is None:

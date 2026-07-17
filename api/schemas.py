@@ -1,85 +1,58 @@
-"""Pydantic request/response schemas for the influencer query API."""
+"""Schemas for the retained strict-ID and lightweight-sales APIs."""
 
 from __future__ import annotations
 
-from typing import Any, Optional
+from typing import Any
 
 from pydantic import BaseModel, Field
 
 
 class InfluencerQueryRequest(BaseModel):
-    douyin_id: str = Field(..., description="Douyin ID, nickname, short link, or profile URL")
+    douyin_id: str = Field(
+        ...,
+        min_length=1,
+        description="Douyin ID, numeric short ID, sec_uid, profile URL, or short link",
+    )
 
 
-class CandidateData(BaseModel):
-    candidate_id: Optional[str] = None
-    nickname: Optional[str] = None
-    avatar_url: Optional[str] = None
-    canonical_douyin_id: Optional[str] = None
-    fans_count: Optional[int] = None
-    bio: Optional[str] = None
-    category_tags: Optional[list[str]] = None
-    score: Optional[int] = None
-
-
-class DouyinProfileCandidateData(CandidateData):
-    profile_url: Optional[str] = None
-    unique_id: Optional[str] = None
-    short_id: Optional[str] = None
-    sec_uid: Optional[str] = None
-
-
-class InfluencerQueryResponse(BaseModel):
-    query_id: str
-    status: str
-    source: str
-    snapshot_date: Optional[str] = None
-    data: Optional[dict[str, Any]] = None
-    candidates: Optional[list[CandidateData]] = None
-    completeness: Optional[float] = None
-    error_code: Optional[str] = None
-    error_detail: Optional[str] = None
-    resolution_path: Optional[str] = None
-    input_mode: Optional[str] = None
-    resolved_as: Optional[str] = None
-
-
-class InfluencerSalesSummaryResponse(BaseModel):
-    status: str
-    source: str
-    snapshot_date: Optional[str] = None
-    data: Optional[dict[str, Any]] = None
-    error_code: Optional[str] = None
-    error_detail: Optional[str] = None
-    input_mode: Optional[str] = None
-    resolved_as: Optional[str] = None
-    resolution_path: Optional[str] = None
+class DouyinProfileCandidateData(BaseModel):
+    candidate_id: str | None = None
+    nickname: str | None = None
+    avatar_url: str | None = None
+    canonical_douyin_id: str | None = None
+    fans_count: int | None = None
+    bio: str | None = None
+    category_tags: list[str] | None = None
+    score: int | None = None
+    profile_url: str | None = None
+    unique_id: str | None = None
+    short_id: str | None = None
+    sec_uid: str | None = None
 
 
 class DouyinProfileSearchResponse(BaseModel):
     query_id: str
     status: str
     source: str
-    data: Optional[dict[str, Any]] = None
-    candidates: Optional[list[DouyinProfileCandidateData]] = None
-    error_code: Optional[str] = None
-    error_detail: Optional[str] = None
-    input_mode: Optional[str] = None
-    resolved_as: Optional[str] = None
-    resolution_path: Optional[str] = None
+    data: dict[str, Any] | None = None
+    candidates: list[DouyinProfileCandidateData] | None = None
+    error_code: str | None = None
+    error_detail: str | None = None
+    input_mode: str | None = None
+    resolved_as: str | None = None
+    resolution_path: str | None = None
 
 
-class ConfirmCandidateRequest(BaseModel):
-    candidate_id: str = Field(..., description="candidate_id returned by needs_confirmation")
-
-
-class LatestProfileResponse(BaseModel):
-    canonical_douyin_id: str
-    data: Optional[dict[str, Any]] = None
-    snapshot_date: Optional[str] = None
-    is_today: bool = False
-    stale_days: Optional[int] = None
-    completeness: Optional[float] = None
+class InfluencerSalesSummaryResponse(BaseModel):
+    status: str
+    source: str
+    snapshot_date: str | None = None
+    data: dict[str, Any] | None = None
+    error_code: str | None = None
+    error_detail: str | None = None
+    input_mode: str | None = None
+    resolved_as: str | None = None
+    resolution_path: str | None = None
 
 
 class HealthResponse(BaseModel):
@@ -87,4 +60,4 @@ class HealthResponse(BaseModel):
     browser: str
     database: str
     redis: str
-    chanmama_auth: Optional[str] = None
+    chanmama_auth: str | None = None

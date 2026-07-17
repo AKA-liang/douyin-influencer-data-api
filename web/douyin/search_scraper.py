@@ -37,10 +37,11 @@ class DouyinProfileSearchScraper(BaseScraper):
         lookup_key = str(kwargs.get("lookup_key") or "").strip()
         if not lookup_key:
             return self._not_found("empty_lookup_key")
-        return await self.execute_by_id(page, lookup_key)
+        return await self.execute_strict_by_id(page, lookup_key)
 
-    async def execute_by_id(self, page: Page, lookup_key: str) -> dict[str, Any]:
-        target = self._norm_lookup(lookup_key)
+    async def _collect_search_candidates(
+        self, page: Page, lookup_key: str
+    ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
         self._network_candidates = []
         self._response_tasks = []
 
@@ -62,38 +63,59 @@ class DouyinProfileSearchScraper(BaseScraper):
             dom_candidates = self._dedupe_candidates(dom_candidates)
             network_candidates = self._dedupe_candidates(self._network_candidates)
             candidates = dom_candidates or network_candidates
-
-            if candidates:
-                top_candidate = candidates[0]
-                data = self._profile_data(lookup_key, top_candidate, {})
-                verification = self._verification_result(lookup_key, top_candidate)
-                data["verification"] = verification
-                return {
-                    "status": "succeeded",
-                    "source": "douyin_search",
-                    "data": data,
-                    "candidates": [self._format_candidate(c, lookup_key) for c in candidates[:MAX_CANDIDATES]],
-                    "raw_data": {
-                        "search_url": page.url,
-                        "candidate_count": len(candidates),
-                        "visible_candidate_count": len(dom_candidates),
-                        "network_candidate_count": len(network_candidates),
-                        "top_candidate": top_candidate,
-                    },
-                    "resolved_as": "id" if verification["is_exact_match"] else "candidate",
-                    "resolution_path": (
-                        "douyin_search_first_candidate_exact_match"
-                        if verification["is_exact_match"]
-                        else "douyin_search_first_candidate_mismatch"
-                    ),
-                    "error_code": None,
-                    "error_detail": None,
-                }
-
-            return self._not_found("douyin_search_no_candidates", raw_data={"search_url": page.url})
+            return (
+                [self._format_candidate(c, lookup_key) for c in candidates[:MAX_CANDIDATES]],
+                {
+                    "search_url": page.url,
+                    "candidate_count": len(candidates),
+                    "visible_candidate_count": len(dom_candidates),
+                    "network_candidate_count": len(network_candidates),
+                },
+            )
         finally:
             with suppress(Exception):
                 page.remove_listener("response", self._handle_response)
+
+    async def execute_strict_by_id(self, page: Page, lookup_key: str) -> dict[str, Any]:
+        """Only succeed when a returned identity field exactly matches the input."""
+        candidates, raw_data = await self._collect_search_candidates(page, lookup_key)
+        if not candidates:
+            return self._not_found("douyin_search_no_candidates", raw_data=raw_data)
+
+        exact_candidate = next(
+            (
+                candidate
+                for candidate in candidates
+                if self._candidate_matches_exact_id(candidate, lookup_key)
+            ),
+            None,
+        )
+        if exact_candidate is None:
+            return self._not_found(
+                "douyin_search_strict_id_mismatch",
+                raw_data={
+                    **raw_data,
+                    "rejected_candidates": candidates,
+                },
+            )
+
+        data = self._profile_data(lookup_key, exact_candidate, {})
+        verification = self._verification_result(lookup_key, exact_candidate)
+        data["verification"] = verification
+        return {
+            "status": "succeeded",
+            "source": "douyin_search",
+            "data": data,
+            "candidates": None,
+            "raw_data": {
+                **raw_data,
+                "strict_match": exact_candidate,
+            },
+            "resolved_as": "id",
+            "resolution_path": "douyin_search_strict_id_hit",
+            "error_code": None,
+            "error_detail": None,
+        }
 
     async def _goto_search(self, page: Page, lookup_key: str) -> None:
         encoded = quote(lookup_key, safe="")
@@ -530,13 +552,20 @@ class DouyinProfileSearchScraper(BaseScraper):
         candidate_id = self._first_text(
             candidate.get("unique_id"),
             candidate.get("short_id"),
+            candidate.get("sec_uid"),
             candidate.get("canonical_douyin_id"),
             candidate.get("douyin_id"),
         )
         candidate_exact = self._exact_lookup(candidate_id)
         checked_values = {
             field: self._clean_text(candidate.get(field))
-            for field in ("unique_id", "short_id", "canonical_douyin_id", "douyin_id")
+            for field in (
+                "unique_id",
+                "short_id",
+                "sec_uid",
+                "canonical_douyin_id",
+                "douyin_id",
+            )
             if self._clean_text(candidate.get(field))
         }
         is_exact_match = any(
@@ -593,7 +622,13 @@ class DouyinProfileSearchScraper(BaseScraper):
         target = self._exact_lookup(lookup_key)
         if not target:
             return False
-        for field in ("unique_id", "short_id", "canonical_douyin_id", "douyin_id"):
+        for field in (
+            "unique_id",
+            "short_id",
+            "sec_uid",
+            "canonical_douyin_id",
+            "douyin_id",
+        ):
             if self._exact_lookup(item.get(field)) == target:
                 return True
         return False
