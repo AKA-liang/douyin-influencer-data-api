@@ -38,13 +38,31 @@
 | `GET /docs` | Swagger UI |
 | `GET /openapi.json` | OpenAPI 描述 |
 
+## 本地验证
+
+在仓库根目录打开 PowerShell。以下步骤使用 Python 3.12，不需要真实账号或已登录的浏览器。
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install -e ".[dev]"
+python -m pip check
+python -m pytest -q -rs
+```
+
+常规测试覆盖严格查询、销量摘要和保留的业务流程。数据库迁移测试默认跳过。只有准备好可创建和删除临时数据库的独立 PostgreSQL 测试环境后，才按[迁移测试说明](tests/test_cleanup_migration.py)启用 `RUN_MIGRATION_TESTS=1`。请勿使用业务库。
+
 ## 快速启动
+
+以下步骤会启动容器并执行迁移。已有部署请先查看[数据清理说明](#数据清理说明)和[升级手册](README_DOCKER.md)，确认备份和迁移范围。
 
 环境要求：Docker Engine 或 Docker Desktop、Docker Compose v2，以及可用的蝉妈妈账号。抖音兜底需要通过 noVNC 维护浏览器登录态。
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 notepad .env
+# 保存并核对下面列出的必填项后再继续
+docker compose config --quiet
 docker build -f Dockerfile.browser -t shuju2-browser:latest .
 .\scripts\docker-deploy.ps1
 ```
@@ -63,7 +81,7 @@ POSTGRES_PASSWORD=change_me
 - OpenAPI：`http://127.0.0.1:8000/docs`
 - 抖音 noVNC：`http://127.0.0.1:7901/vnc.html`
 
-端口由 `API_PORT` 和 `BROWSER_NOVNC_PORT` 控制。
+端口由 `API_PORT` 和 `BROWSER_NOVNC_PORT` 控制。修改端口后用 `docker compose ps` 查看实际映射，先检查 `GET /health`，再按需检查 `GET /health/douyin-browser`。
 
 ## 运行架构
 
